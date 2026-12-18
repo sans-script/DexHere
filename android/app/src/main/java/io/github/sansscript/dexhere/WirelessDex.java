@@ -40,6 +40,7 @@ final class WirelessDex {
     private final Log log;
     private final Object displayManager;
     private final AtomicBoolean running = new AtomicBoolean(false);
+    private final AtomicBoolean requested = new AtomicBoolean(false);
     private final CountDownLatch played = new CountDownLatch(1);
     private Socket rtsp;
     private int videoPort;
@@ -60,7 +61,6 @@ final class WirelessDex {
 
     /** Starts the session; returns the DeX display id or -1. */
     int start() throws Exception {
-        disconnect();
         // The Samsung display service opens this fixed RTSP port asynchronously. If a previous
         // session has not released it yet, connectWifiDisplayWithConfig can crash system_server
         // (android.display) on One UI 9. Do not ask Samsung to bind the occupied port again.
@@ -95,6 +95,7 @@ final class WirelessDex {
         }
         if (connect == null) throw new NoSuchMethodException("connectWifiDisplayWithConfig (not a Samsung build?)");
         connect.invoke(displayManager, config, callback);
+        requested.set(true);
         log.i("Wireless DeX requested (RTP video " + videoPort + ", audio " + audioPort + ")");
 
         rtsp = connectRtsp();
@@ -146,7 +147,7 @@ final class WirelessDex {
             try { rtsp.close(); } catch (IOException ignored) { }
             rtsp = null;
         }
-        disconnect();
+        if (requested.getAndSet(false)) disconnect();
     }
 
     private void disconnect() {

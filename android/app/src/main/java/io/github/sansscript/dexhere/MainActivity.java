@@ -46,9 +46,11 @@ import java.util.concurrent.Executors;
  */
 public final class MainActivity extends Activity implements SurfaceHolder.Callback, ServerProvider.Listener {
     private static final String ACTION_STOP = DexServer.PACKAGE + ".STOP";
-    private static final String CHANNEL = "dex";
+    private static final String CHANNEL = "dex_session_v2";
+    private static final int BUTTON_BACKGROUND = Color.rgb(236, 236, 236);
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private boolean stopRequested;
     private SurfaceView surfaceView;
     private TextView info;
     private ScrollView infoScroll;
@@ -154,12 +156,23 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private void handleIntent(Intent intent) {
         if (intent == null) return;
         if (ACTION_STOP.equals(intent.getAction())) {
+            if (stopRequested) return;
+            stopRequested = true;
             IDexService s = ServerProvider.server();
             worker.execute(() -> {
-                try { if (s != null) s.exit(); } catch (RemoteException ignored) { }
+                try {
+                    if (s != null) {
+                        // Keep the activity/surface alive while Samsung tears down its DeX display.
+                        // Removing the task first makes the tablet rotate underneath a stale frame.
+                        s.stop();
+                        s.exit();
+                    }
+                } catch (RemoteException ignored) { }
+                runOnUiThread(() -> {
+                    getSystemService(NotificationManager.class).cancelAll();
+                    finishAndRemoveTask();
+                });
             });
-            getSystemService(NotificationManager.class).cancelAll();
-            finishAndRemoveTask();
         }
     }
 
@@ -238,12 +251,12 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     /** Samsung DeX for Windows uses softly rounded, full-width controls with clear fills. */
-    private void stylePillButton(android.widget.Button button, int background, int foreground) {
+    private void stylePillButton(android.widget.Button button, int foreground) {
         button.setAllCaps(false);
         button.setTextColor(foreground);
         int rippleColor = Color.argb(28, Color.red(foreground), Color.green(foreground), Color.blue(foreground));
         button.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(rippleColor), shape(background, 999), null));
+                android.content.res.ColorStateList.valueOf(rippleColor), shape(BUTTON_BACKGROUND, 999), null));
         button.setMinHeight(dp(48));
         button.setPadding(dp(22), dp(12), dp(22), dp(12));
         button.setElevation(0);
@@ -261,7 +274,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(themeColor(android.R.attr.colorBackground, Color.WHITE));
+        scroll.setBackgroundColor(settingsBackground);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(pad, dp(28), pad, dp(28));
@@ -270,8 +283,9 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackgroundColor(themeColor(android.R.attr.colorBackground, Color.WHITE));
+        screen.setBackgroundColor(settingsBackground);
         LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setBackgroundColor(settingsBackground);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(pad, dp(12), pad, dp(12));
         brandText = label("DeX", 24, accent, false);
@@ -327,8 +341,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         hero.addView(body, bodyLp);
 
         connectButton = new android.widget.Button(this);
-        int primaryButton = night ? Color.rgb(247, 139, 67) : Color.rgb(190, 75, 19);
-        stylePillButton(connectButton, primaryButton, night ? Color.BLACK : Color.WHITE);
+        stylePillButton(connectButton, Color.BLACK);
         connectButton.setOnClickListener(v -> onAutoPairCommand());
         LinearLayout.LayoutParams buttonLp = new LinearLayout.LayoutParams(Math.min(dp(380), contentWidth), -2);
         buttonLp.topMargin = dp(22);
@@ -393,7 +406,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         access.addView(accessStateText, accessStateLp);
         android.widget.Button accessButton = new android.widget.Button(this);
         accessButton.setText(getString(R.string.accessibility_setup));
-        stylePillButton(accessButton, nightButtonSurface(), ink);
+        stylePillButton(accessButton, Color.BLACK);
         accessButton.setOnClickListener(v -> startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         LinearLayout.LayoutParams accessButtonLp = new LinearLayout.LayoutParams(-1, -2);
         accessButtonLp.topMargin = dp(10);
@@ -413,7 +426,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         wireless.addView(wirelessDesc, wirelessDescLp);
         android.widget.Button wirelessButton = new android.widget.Button(this);
         wirelessButton.setText(getString(R.string.open_developer_options));
-        stylePillButton(wirelessButton, nightButtonSurface(), ink);
+        stylePillButton(wirelessButton, Color.BLACK);
         wirelessButton.setOnClickListener(v -> startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)));
         LinearLayout.LayoutParams wirelessButtonLp = new LinearLayout.LayoutParams(-1, -2);
         wirelessButtonLp.topMargin = dp(10);
@@ -467,11 +480,6 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         return scroll;
     }
 
-    private int nightButtonSurface() {
-        boolean night = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
-        return night ? Color.rgb(57, 57, 62) : Color.rgb(238, 238, 238);
-    }
-
     private void addExternalLink(LinearLayout parent, String title, String url, int accent) {
         TextView link = label(title, 14, accent, true);
         link.setPadding(0, dp(8), 0, dp(4));
@@ -487,7 +495,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     @Override
     protected void onDestroy() {
         ServerProvider.removeListener(this);
-        if (isFinishing()) {
+        if (isFinishing() && !stopRequested) {
             // The app is really going away (explicit Stop, or swiped off Recents), not just
             // backgrounded: disconnect the Wireless DeX session for good. Leaving it connected
             // with nobody attached makes Samsung's own "Connected devices" screen think a display
@@ -695,7 +703,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         android.widget.Button next = new android.widget.Button(this);
         next.setText(getString(R.string.continue_label));
         int primaryButton = night ? Color.rgb(247, 139, 67) : Color.rgb(190, 75, 19);
-        stylePillButton(next, primaryButton, night ? Color.BLACK : Color.WHITE);
+        stylePillButton(next, Color.BLACK);
         next.setOnClickListener(v -> submitManualPairing(pairingInput.getText().toString()));
         LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(-1, -2);
         nextLp.topMargin = dp(8);
@@ -857,7 +865,9 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     private void postNotification() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW));
+        NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW);
+        channel.setShowBadge(false);
+        nm.createNotificationChannel(channel);
         Intent stop = new Intent(this, MainActivity.class).setAction(ACTION_STOP);
         PendingIntent pi = PendingIntent.getActivity(this, 0, stop, PendingIntent.FLAG_IMMUTABLE);
         Intent open = new Intent(this, MainActivity.class);

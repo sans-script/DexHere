@@ -14,7 +14,11 @@ import android.view.MotionEvent;
 import android.view.Surface;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.RandomAccessFile;
 import java.io.InputStreamReader;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -36,6 +40,9 @@ public final class DexServer extends IDexService.Stub {
     static final String PACKAGE = "io.github.sansscript.dexhere";
     private static final String AUTHORITY = PACKAGE + ".server";
     private static final int SHELL_UID = 2000;
+    private static FileChannel processLockChannel;
+    @SuppressWarnings("FieldCanBeLocal")
+    private static FileLock processLock;
 
     private final Log log = new Log();
     private WirelessDex dex;
@@ -49,8 +56,14 @@ public final class DexServer extends IDexService.Stub {
     private int lastHeight;
     private int lastDensity;
     private long[] restarts = new long[0];
+    private boolean stopping;
+    private boolean exiting;
 
     public static void main(String[] args) {
+        if (!acquireProcessLock()) {
+            System.err.println("DeX Here server is already running; refusing a second session process");
+            return;
+        }
         Looper.prepareMainLooper();
         fakeActivityThread();
         DexServer server = new DexServer();
@@ -59,6 +72,22 @@ public final class DexServer extends IDexService.Stub {
         announcer.setDaemon(true);
         announcer.start();
         Looper.loop();
+    }
+
+    /** Prevent simultaneous local app_process instances from racing Samsung's fixed RTSP port. */
+    private static boolean acquireProcessLock() {
+        try {
+            File lockFile = new File("/data/local/tmp/dexhere-server.lock");
+            processLockChannel = new RandomAccessFile(lockFile, "rw").getChannel();
+            processLock = processLockChannel.tryLock();
+            if (processLock != null) return true;
+            processLockChannel.close();
+            processLockChannel = null;
+            return false;
+        } catch (Exception e) {
+            System.err.println("Could not lock DeX Here server process: " + e);
+            return false;
+        }
     }
 
     /** Hands the binder to the app each time its process (re)starts. */
@@ -123,6 +152,7 @@ public final class DexServer extends IDexService.Stub {
 
     @Override
     public synchronized int start(Surface surface, int width, int height, int density) {
+        if (stopping || exiting) return -1;
         try {
             lastSurface = surface;
             lastWidth = width;
@@ -148,11 +178,14 @@ public final class DexServer extends IDexService.Stub {
     }
 
     /** Samsung ended the session (it happens now and then): bring DeX back on the same surface. */
-    private synchronized void restart() {
+    private void restart() {
+        int recent;
+        synchronized (this) {
+        if (stopping || exiting) return;
         detachSurface();
         displayId = -1;
         long now = System.currentTimeMillis();
-        int recent = 0;
+        recent = 0;
         for (long t : restarts) if (now - t < 60_000) recent++;
         if (recent >= 3) {
             log.e("DeX session keeps ending; not restarting again");
@@ -162,18 +195,21 @@ public final class DexServer extends IDexService.Stub {
         System.arraycopy(restarts, 0, next, 0, restarts.length);
         next[restarts.length] = now;
         restarts = next;
+        }
         // Samsung can close the RTSP session while its display thread still owns port 7236.
         // Retrying immediately used to race that listener and crash system_server on One UI 9.
         // A short backoff gives Settings' display service time to tear the old session down;
         // WirelessDex also refuses to request another session while the port remains busy.
         try { Thread.sleep(Math.min(15_000L << recent, 60_000L)); }
         catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
-        if (lastSurface == null || !lastSurface.isValid()) {
+        synchronized (this) {
+        if (stopping || exiting || lastSurface == null || !lastSurface.isValid()) {
             log.w("Session ended; will restart when the app shows DeX again");
             return;
         }
         log.w("Session ended by Samsung; restarting");
         start(lastSurface, lastWidth, lastHeight, lastDensity);
+        }
     }
 
     @Override
@@ -227,22 +263,37 @@ public final class DexServer extends IDexService.Stub {
 
     @Override
     public synchronized void stop() {
+        if (stopping) return;
+        stopping = true;
         lastSurface = null;
         detachSurface();
-        if (displayId >= 0) {
-            shell("wm size reset -d " + displayId);
-            shell("wm density reset -d " + displayId);
-        }
+        int stoppedDisplayId = displayId;
         if (dex != null) dex.stop();
+        // Let Samsung remove the DeX display before the shell process exits. Resetting wm size and
+        // density while that display is still alive races the rotation/display teardown and can
+        // leave One UI showing a stale, half-sized portrait frame. The virtual display owns those
+        // overrides; they disappear with the display, so do not reset them separately.
+        if (stoppedDisplayId >= 0 && dex != null) {
+            long deadline = System.currentTimeMillis() + 5000;
+            while (System.currentTimeMillis() < deadline && dex.findDisplay() == stoppedDisplayId) {
+                try { Thread.sleep(100); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+            }
+            if (dex.findDisplay() == stoppedDisplayId) {
+                log.w("DeX display teardown is still pending after 5 seconds");
+            }
+        }
         displayId = -1;
         log.i("DeX stopped");
     }
 
     @Override
-    public void exit() {
+    public synchronized void exit() {
+        if (exiting) return;
+        exiting = true;
         stop();
         new Thread(() -> {
-            try { Thread.sleep(200); } catch (InterruptedException ignored) { }
+            try { Thread.sleep(300); } catch (InterruptedException ignored) { }
             System.exit(0);
         }).start();
     }
