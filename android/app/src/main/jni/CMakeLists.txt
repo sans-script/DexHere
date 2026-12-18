@@ -17,4 +17,5 @@ find_package(boringssl REQUIRED CONFIG)
 find_package(cxx REQUIRED CONFIG)
 
 add_library(adb SHARED adb_pairing.cpp)
+target_link_options(adb PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
 target_link_libraries(adb log boringssl::crypto_static cxx::cxx)

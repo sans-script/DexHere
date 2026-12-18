@@ -79,6 +79,17 @@ jobs:
         if: steps.release_signing.outputs.configured != 'true'
         run: gradle -p android --no-daemon assembleRelease
 
+      - name: Verify 16 KiB native alignment
+        shell: bash
+        run: |
+          zipalign=$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -n 1)
+          test -x "$zipalign"
+          for apk in android/app/build/outputs/apk/debug/*.apk android/app/build/outputs/apk/release/*.apk; do
+            test -f "$apk"
+            python3 android/scripts/check_native_pages.py "$apk"
+            "$zipalign" -c -P 16 -v 4 "$apk"
+          done
+
       - name: Collect APK
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk dexhere.apk
