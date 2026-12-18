@@ -27,6 +27,9 @@ import io.github.sansscript.dexhere.adb.PreferenceAdbKeyStore;
  */
 final class AutoPairWorker {
     private static final String TAG = "AutoPairWorker";
+    // Android splits the ADB key comment on ASCII whitespace when displaying the paired name.
+    // A nonbreaking space keeps the two words together in Wireless debugging settings.
+    private static final String ADB_DEVICE_NAME = "Dex\u00a0Here";
 
     /** Mirrors MainActivity.logBlock's signature so a method reference to it can be passed as-is;
      *  PairingAccessibilityService instead adapts this to a Toast since it has no boot log. */
@@ -40,7 +43,7 @@ final class AutoPairWorker {
     static void run(Context appContext, String host, int port, String code, Logger log) {
         log.log(null, appContext.getString(R.string.pair_pairing, host, port));
         AdbKey key = new AdbKey(new PreferenceAdbKeyStore(
-                appContext.getSharedPreferences("dexhere_adbkey", Context.MODE_PRIVATE)), "dexhere");
+                appContext.getSharedPreferences("dexhere_adbkey", Context.MODE_PRIVATE)), ADB_DEVICE_NAME);
         try {
             boolean ok;
             try (AdbPairingClient pairingClient = new AdbPairingClient(host, port, code, key)) {
