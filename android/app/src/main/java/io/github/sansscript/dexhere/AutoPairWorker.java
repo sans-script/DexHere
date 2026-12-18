@@ -1,7 +1,12 @@
 package io.github.sansscript.dexhere;
 
 import android.content.Context;
+import android.content.Intent;
+import android.os.SystemClock;
 import android.util.Log;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 import io.github.sansscript.dexhere.adb.AdbClient;
 import io.github.sansscript.dexhere.adb.AdbInvalidPairingCodeException;
@@ -86,10 +91,34 @@ final class AutoPairWorker {
         log.log(null, appContext.getString(R.string.pair_connecting, host, port));
         try (AdbClient client = new AdbClient(host, port, key)) {
             client.connect();
+            String serverLog = "/data/local/tmp/dexhere-server.log";
             String cmd = "CLASSPATH=" + appContext.getApplicationInfo().sourceDir
-                    + " nohup app_process / io.github.sansscript.dexhere.DexServer >/dev/null 2>&1 &";
-            client.shellCommand(cmd, null);
+                    + " nohup app_process / io.github.sansscript.dexhere.DexServer >" + serverLog
+                    + " 2>&1 </dev/null & server_pid=$!; sleep 1; "
+                    + "if kill -0 \"$server_pid\" 2>/dev/null; then echo DEXHERE_SERVER_STARTED; "
+                    + "else cat " + serverLog + "; exit 1; fi";
+            StringBuilder output = new StringBuilder();
+            client.shellCommand(cmd, bytes -> output.append(new String(bytes, StandardCharsets.UTF_8)));
+            if (!output.toString().contains("DEXHERE_SERVER_STARTED")) {
+                throw new IOException("Local DeX server did not start: " + output.toString().trim());
+            }
+
+            long deadline = SystemClock.elapsedRealtime() + 5000;
+            while (ServerProvider.server() == null && SystemClock.elapsedRealtime() < deadline) {
+                try { Thread.sleep(100); } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Interrupted while waiting for the local DeX server", e);
+                }
+            }
+            if (ServerProvider.server() == null) {
+                throw new IOException("The local DeX server started but did not attach to DeX Here");
+            }
+
             log.log("ok", appContext.getString(R.string.pair_started));
+            Intent openApp = new Intent(appContext, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            appContext.startActivity(openApp);
         } catch (Exception e) {
             Log.w(TAG, "connect/start failed", e);
             log.log("fail", appContext.getString(R.string.pair_connect_error, e.toString()));
