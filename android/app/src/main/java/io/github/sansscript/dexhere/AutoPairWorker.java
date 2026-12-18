@@ -101,6 +101,7 @@ final class AutoPairWorker {
             StringBuilder output = new StringBuilder();
             client.shellCommand(cmd, bytes -> {
                 output.append(new String(bytes, StandardCharsets.UTF_8));
+                return kotlin.Unit.INSTANCE;
             });
             if (!output.toString().contains("DEXHERE_SERVER_STARTED")) {
                 throw new IOException("Local DeX server did not start: " + output.toString().trim());
