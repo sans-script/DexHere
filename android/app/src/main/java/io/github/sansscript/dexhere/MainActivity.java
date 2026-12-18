@@ -426,7 +426,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         addExternalLink(developerCard, getString(R.string.paypal_donate),
                 "https://www.paypal.com/donate/?business=santos.alexandre.me%40gmail.com", accent);
         addExternalLink(developerCard, getString(R.string.privacy_policy),
-                "https://github.com/sans-script/dex-script/blob/main/PRIVACY.md", accent);
+                "https://github.com/sans-script/DexHere/blob/main/PRIVACY.md", accent);
         TextView version = label(getString(R.string.app_version, BuildConfig.VERSION_NAME), 13, muted, false);
         LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-1, -2);
         versionLp.topMargin = dp(16);
@@ -871,3 +871,4 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         return super.dispatchKeyEvent(e);
     }
 }
+
