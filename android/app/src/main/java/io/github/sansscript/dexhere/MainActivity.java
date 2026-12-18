@@ -51,6 +51,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private boolean stopRequested;
+    private final Runnable refreshSurface = this::refresh;
     private SurfaceView surfaceView;
     private TextView info;
     private ScrollView infoScroll;
@@ -536,11 +537,15 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         holder = h;
         width = w;
         height = hgt;
-        refresh();
+        // One UI briefly reports a portrait window while switching desktop modes. Wait for
+        // the final size before resizing the DeX display and replacing its mirror.
+        mainHandler.removeCallbacks(refreshSurface);
+        mainHandler.postDelayed(refreshSurface, 400);
     }
 
     @Override
     public void surfaceDestroyed(SurfaceHolder h) {
+        mainHandler.removeCallbacks(refreshSurface);
         holder = null;
         IDexService s = ServerProvider.server();
         if (s != null) {
@@ -550,6 +555,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     /** Starts DeX or re-attaches the picture once both the server and the surface are ready. */
     private void refresh() {
+        if (stopRequested) return;
         IDexService s = ServerProvider.server();
         if (s == null) {
             runOnUiThread(this::showPairingPanel);
@@ -583,9 +589,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                     startFailed = false;
                     logStateOnce("ready", "ok", "Classic DeX ready (display id=" + id + ")");
                     runOnUiThread(() -> {
+                        if (stopRequested) return;
                         homeLayout.setVisibility(View.GONE);
                         surfaceView.setVisibility(View.VISIBLE);
                         hideSystemBars();
+                        requestFullscreenIfWindowed();
                         postNotification();
                         scheduleHide();
                     });
@@ -609,6 +617,12 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                 logBlock("fail", getString(R.string.start_failed) + "\n" + e);
             } finally {
                 startInProgress = false;
+                runOnUiThread(() -> {
+                    if (!stopRequested && holder != null && (holder != h || width != w || height != hh)) {
+                        mainHandler.removeCallbacks(refreshSurface);
+                        mainHandler.postDelayed(refreshSurface, 400);
+                    }
+                });
             }
         });
     }
