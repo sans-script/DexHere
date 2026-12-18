@@ -17,7 +17,8 @@ final class PairingDetailsParser {
 
     static Details parse(List<String> texts) {
         if (texts == null || texts.isEmpty()) return null;
-        String pageText = String.join(" ", texts).toLowerCase(Locale.ROOT);
+        // One UI renders the hyphen in "Wi-Fi" as U+2011 (non-breaking hyphen).
+        String pageText = String.join(" ", texts).toLowerCase(Locale.ROOT).replace('\u2011', '-');
         if (!containsAny(pageText, DIALOG_TITLES) || !containsAny(pageText, CODE_LABELS)
                 || !containsAny(pageText, ADDRESS_LABELS)) return null;
 

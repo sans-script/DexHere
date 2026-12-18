@@ -21,6 +21,17 @@ public final class PairingDetailsParserTest {
     }
 
     @Test
+    public void parsesOneUiDialogWithNonBreakingHyphen() {
+        PairingDetailsParser.Details details = PairingDetailsParser.parse(Arrays.asList(
+                "Pair with device", "Wi\u2011Fi pairing code", "426120",
+                "IP address & Port", "192.168.1.4:41769"));
+
+        assertEquals("192.168.1.4", details.host);
+        assertEquals(41769, details.port);
+        assertEquals("426120", details.code);
+    }
+
+    @Test
     public void ignoresNumbersOutsideThePairingDialog() {
         assertNull(PairingDetailsParser.parse(Arrays.asList(
                 "Wireless debugging", "IP address & Port", "192.168.1.4:43735", "445196")));
