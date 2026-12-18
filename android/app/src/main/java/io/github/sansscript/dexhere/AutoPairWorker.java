@@ -92,13 +92,16 @@ final class AutoPairWorker {
         try (AdbClient client = new AdbClient(host, port, key)) {
             client.connect();
             String serverLog = "/data/local/tmp/dexhere-server.log";
-            String cmd = "CLASSPATH=" + appContext.getApplicationInfo().sourceDir
+            String cmd = "umask 077; : > " + serverLog + "; chmod 600 " + serverLog
+                    + "; CLASSPATH=" + appContext.getApplicationInfo().sourceDir
                     + " nohup app_process / io.github.sansscript.dexhere.DexServer >" + serverLog
                     + " 2>&1 </dev/null & server_pid=$!; sleep 1; "
                     + "if kill -0 \"$server_pid\" 2>/dev/null; then echo DEXHERE_SERVER_STARTED; "
                     + "else cat " + serverLog + "; exit 1; fi";
             StringBuilder output = new StringBuilder();
-            client.shellCommand(cmd, bytes -> output.append(new String(bytes, StandardCharsets.UTF_8)));
+            client.shellCommand(cmd, bytes -> {
+                output.append(new String(bytes, StandardCharsets.UTF_8));
+            });
             if (!output.toString().contains("DEXHERE_SERVER_STARTED")) {
                 throw new IOException("Local DeX server did not start: " + output.toString().trim());
             }
