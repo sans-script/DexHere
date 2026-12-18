@@ -148,6 +148,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         handleIntent(intent);
+        if (intent == null || !ACTION_STOP.equals(intent.getAction())) refresh();
     }
 
     private void handleIntent(Intent intent) {
@@ -171,6 +172,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         } else {
             showSystemBars();
             showPairingPanel();
+            refresh();
         }
     }
 
@@ -228,13 +230,24 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         return v;
     }
 
-    private android.graphics.drawable.GradientDrawable rounded(int color, float radius) {
+    private android.graphics.drawable.GradientDrawable shape(int color, float radius) {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
-        boolean night = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
-        d.setStroke(dp(1), night ? Color.rgb(67, 67, 75) : Color.rgb(207, 209, 216));
         return d;
+    }
+
+    /** Samsung DeX for Windows uses softly rounded, full-width controls with clear fills. */
+    private void stylePillButton(android.widget.Button button, int background, int foreground) {
+        button.setAllCaps(false);
+        button.setTextColor(foreground);
+        int rippleColor = Color.argb(28, Color.red(foreground), Color.green(foreground), Color.blue(foreground));
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(rippleColor), shape(background, 999), null));
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(22), dp(12), dp(22), dp(12));
+        button.setElevation(0);
+        button.setStateListAnimator(null);
     }
 
     private View buildHome() {
@@ -242,7 +255,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         int muted = themeColor(android.R.attr.textColorSecondary, Color.DKGRAY);
         int accent = themeColor(android.R.attr.colorAccent, Color.parseColor("#E8792B"));
         boolean night = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
-        int cardColor = night ? Color.rgb(45, 45, 52) : Color.rgb(229, 230, 235);
+        int cardColor = night ? Color.rgb(42, 42, 46) : Color.WHITE;
+        int settingsBackground = night ? Color.rgb(20, 20, 22) : Color.rgb(245, 245, 245);
         int pad = dp(24);
 
         ScrollView scroll = new ScrollView(this);
@@ -276,6 +290,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         homeContent = scroll;
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
         settingsContent = buildSettingsContent(muted, ink, cardColor, accent);
+        settingsContent.setBackgroundColor(settingsBackground);
         settingsContent.setVisibility(View.GONE);
         screen.addView(settingsContent, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -294,8 +309,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setPadding(dp(28), dp(24), dp(28), dp(24));
-        hero.setBackground(rounded(cardColor, 28));
+        hero.setPadding(dp(16), dp(4), dp(16), dp(4));
         int contentWidth = Math.min(dp(760), getResources().getDisplayMetrics().widthPixels - 2 * pad);
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(contentWidth, -2);
         heroLp.topMargin = dp(20);
@@ -313,7 +327,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         hero.addView(body, bodyLp);
 
         connectButton = new android.widget.Button(this);
-        connectButton.setAllCaps(false);
+        int primaryButton = night ? Color.rgb(247, 139, 67) : Color.rgb(190, 75, 19);
+        stylePillButton(connectButton, primaryButton, night ? Color.BLACK : Color.WHITE);
         connectButton.setOnClickListener(v -> onAutoPairCommand());
         LinearLayout.LayoutParams buttonLp = new LinearLayout.LayoutParams(Math.min(dp(380), contentWidth), -2);
         buttonLp.topMargin = dp(22);
@@ -322,10 +337,9 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
         LinearLayout setupCard = new LinearLayout(this);
         setupCard.setOrientation(LinearLayout.VERTICAL);
-        setupCard.setPadding(dp(24), dp(22), dp(24), dp(22));
-        setupCard.setBackground(rounded(cardColor, 28));
+        setupCard.setPadding(dp(16), dp(4), dp(16), dp(4));
         LinearLayout.LayoutParams setupCardLp = new LinearLayout.LayoutParams(contentWidth, -2);
-        setupCardLp.topMargin = dp(26);
+        setupCardLp.topMargin = dp(30);
         setupCardLp.gravity = Gravity.CENTER_HORIZONTAL;
         page.addView(setupCard, setupCardLp);
 
@@ -367,7 +381,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         LinearLayout access = new LinearLayout(this);
         access.setOrientation(LinearLayout.VERTICAL);
         access.setPadding(dp(18), dp(18), dp(18), dp(18));
-        access.setBackground(rounded(cardColor, 26));
+        access.setBackground(shape(cardColor, 16));
         LinearLayout.LayoutParams accessLp = new LinearLayout.LayoutParams(-1, -2);
         accessLp.topMargin = dp(20);
         body.addView(access, accessLp);
@@ -379,6 +393,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         access.addView(accessStateText, accessStateLp);
         android.widget.Button accessButton = new android.widget.Button(this);
         accessButton.setText(getString(R.string.accessibility_setup));
+        stylePillButton(accessButton, nightButtonSurface(), ink);
         accessButton.setOnClickListener(v -> startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         LinearLayout.LayoutParams accessButtonLp = new LinearLayout.LayoutParams(-1, -2);
         accessButtonLp.topMargin = dp(10);
@@ -387,7 +402,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         LinearLayout wireless = new LinearLayout(this);
         wireless.setOrientation(LinearLayout.VERTICAL);
         wireless.setPadding(dp(18), dp(18), dp(18), dp(18));
-        wireless.setBackground(rounded(cardColor, 26));
+        wireless.setBackground(shape(cardColor, 16));
         LinearLayout.LayoutParams wirelessLp = new LinearLayout.LayoutParams(-1, -2);
         wirelessLp.topMargin = dp(12);
         body.addView(wireless, wirelessLp);
@@ -398,6 +413,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         wireless.addView(wirelessDesc, wirelessDescLp);
         android.widget.Button wirelessButton = new android.widget.Button(this);
         wirelessButton.setText(getString(R.string.open_developer_options));
+        stylePillButton(wirelessButton, nightButtonSurface(), ink);
         wirelessButton.setOnClickListener(v -> startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)));
         LinearLayout.LayoutParams wirelessButtonLp = new LinearLayout.LayoutParams(-1, -2);
         wirelessButtonLp.topMargin = dp(10);
@@ -411,7 +427,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         LinearLayout developerCard = new LinearLayout(this);
         developerCard.setOrientation(LinearLayout.VERTICAL);
         developerCard.setPadding(dp(20), dp(20), dp(20), dp(20));
-        developerCard.setBackground(rounded(cardColor, 26));
+        developerCard.setBackground(shape(cardColor, 16));
         LinearLayout.LayoutParams developerCardLp = new LinearLayout.LayoutParams(-1, -2);
         developerCardLp.topMargin = dp(12);
         body.addView(developerCard, developerCardLp);
@@ -449,6 +465,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         infoScroll.setVisibility(View.GONE);
         body.addView(infoScroll, new LinearLayout.LayoutParams(-1, dp(260)));
         return scroll;
+    }
+
+    private int nightButtonSurface() {
+        boolean night = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
+        return night ? Color.rgb(57, 57, 62) : Color.rgb(238, 238, 238);
     }
 
     private void addExternalLink(LinearLayout parent, String title, String url, int accent) {
@@ -527,6 +548,12 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             logStateOnce("no_server", null, getString(R.string.no_server));
             return;
         }
+        // The desktop is mirrored into this SurfaceView. Make it visible before waiting for its
+        // holder; otherwise a hidden SurfaceView never creates a surface and start() is never
+        // called after the pairing service attaches.
+        if (surfaceView.getVisibility() != View.VISIBLE) {
+            runOnUiThread(() -> surfaceView.setVisibility(View.VISIBLE));
+        }
         if (startFailed || startInProgress) return;
         if (holder == null || width == 0) return;
         runOnUiThread(this::hidePairingPanel);
@@ -558,13 +585,19 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                     startFailed = true;
                     String log = s.log();
                     lastState = ""; // a fresh failure dump is always worth a new line
-                    runOnUiThread(this::cancelPendingHide);
+                    runOnUiThread(() -> {
+                        cancelPendingHide();
+                        updateSetupState();
+                    });
                     logBlock("fail", getString(R.string.start_failed) + "\n" + log);
                 }
             } catch (RemoteException e) {
                 startFailed = true;
                 lastState = "";
-                runOnUiThread(this::cancelPendingHide);
+                runOnUiThread(() -> {
+                    cancelPendingHide();
+                    updateSetupState();
+                });
                 logBlock("fail", getString(R.string.start_failed) + "\n" + e);
             } finally {
                 startInProgress = false;
@@ -622,8 +655,6 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     private LinearLayout buildPairingPanel() {
         int ink = themeColor(android.R.attr.textColorPrimary, Color.BLACK);
         int muted = themeColor(android.R.attr.textColorSecondary, Color.DKGRAY);
-        int pad = dp(18);
-
         pairingPrompt = new TextView(this);
         pairingPrompt.setTextColor(muted);
         pairingPrompt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -650,10 +681,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         pairingPanel = new LinearLayout(this);
         pairingPanel.setOrientation(LinearLayout.VERTICAL);
         boolean night = (getResources().getConfiguration().uiMode & 0x30) == 0x20;
-        pairingPanel.setBackground(rounded(night ? Color.rgb(45, 45, 52) : Color.rgb(229, 230, 235), 26));
-        pairingPanel.setPadding(pad, pad, pad, pad);
+        pairingPanel.setBackgroundColor(Color.TRANSPARENT);
+        pairingPanel.setPadding(0, 0, 0, 0);
         TextView caption = label(getString(R.string.manual_pair_caption), 14, muted, false);
         pairingPanel.addView(caption);
+        pairingPrompt.setPadding(pairingInput.getCompoundPaddingLeft(), 0, 0, 0);
         LinearLayout.LayoutParams promptLp = new LinearLayout.LayoutParams(-1, -2);
         promptLp.topMargin = dp(12);
         pairingPanel.addView(pairingPrompt, promptLp);
@@ -662,6 +694,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         pairingPanel.addView(pairingInput, inputLp);
         android.widget.Button next = new android.widget.Button(this);
         next.setText(getString(R.string.continue_label));
+        int primaryButton = night ? Color.rgb(247, 139, 67) : Color.rgb(190, 75, 19);
+        stylePillButton(next, primaryButton, night ? Color.BLACK : Color.WHITE);
         next.setOnClickListener(v -> submitManualPairing(pairingInput.getText().toString()));
         LinearLayout.LayoutParams nextLp = new LinearLayout.LayoutParams(-1, -2);
         nextLp.topMargin = dp(8);
@@ -680,7 +714,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     private void showPairingPanel() {
         homeLayout.setVisibility(View.VISIBLE);
-        surfaceView.setVisibility(View.GONE);
+        surfaceView.setVisibility(ServerProvider.server() == null ? View.GONE : View.VISIBLE);
         if (accessStateText != null) {
             accessStateText.setText(isPairingAccessibilityServiceEnabled()
                     ? getString(R.string.accessibility_on) : getString(R.string.accessibility_off));

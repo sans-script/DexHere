@@ -31,8 +31,7 @@ public final class PairingAccessibilityService extends AccessibilityService {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AutoPairWorker.Logger toastLogger = (tag, text) -> {
-        String prefix = "ok".equals(tag) ? "\u2713 " : "fail".equals(tag) ? "\u2717 " : "";
-        mainHandler.post(() -> Toast.makeText(getApplicationContext(), prefix + text, Toast.LENGTH_LONG).show());
+        mainHandler.post(() -> Toast.makeText(getApplicationContext(), text, Toast.LENGTH_LONG).show());
     };
 
     private String lastHandled = "";

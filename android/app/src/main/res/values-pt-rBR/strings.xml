@@ -75,5 +75,5 @@
     <string name="pair_no_connect_port">Pareado, mas não foi possível encontrar a conexão da depuração sem fio. Ela ainda está ativada?</string>
     <string name="pair_connecting">Conectando a %1$s:%2$d…</string>
     <string name="pair_connect_error">Erro de conexão: %1$s</string>
-    <string name="pair_started">Serviço do DeX iniciado pelo Wi-Fi</string>
+    <string name="pair_opening_app">Pareamento concluído. Abrindo o DeX Here para iniciar a área de trabalho…</string>
 </resources>

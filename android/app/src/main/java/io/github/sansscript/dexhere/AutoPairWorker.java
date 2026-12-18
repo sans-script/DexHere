@@ -57,7 +57,7 @@ final class AutoPairWorker {
                     : appContext.getString(R.string.pair_error, e.toString()));
             return;
         }
-        log.log("ok", appContext.getString(R.string.pair_paired, host));
+        log.log(null, appContext.getString(R.string.pair_paired, host));
         connectAndStart(appContext, host, key, log);
     }
 
@@ -118,7 +118,9 @@ final class AutoPairWorker {
                 throw new IOException("The local DeX server started but did not attach to DeX Here");
             }
 
-            log.log("ok", appContext.getString(R.string.pair_started));
+            // Attaching the privileged service only means setup is ready. The desktop is not
+            // running until MainActivity obtains a real Samsung DeX display from s.start().
+            log.log(null, appContext.getString(R.string.pair_opening_app));
             Intent openApp = new Intent(appContext, MainActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
                             | Intent.FLAG_ACTIVITY_SINGLE_TOP);

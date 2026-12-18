@@ -71,7 +71,9 @@ private class PeerInfo(
     }
 
     fun toStringShort(): String {
-        return "type=$type, data=${data.contentToString()}"
+        // This payload contains the ADB public key or device GUID. Keep diagnostics useful
+        // without copying stable device identity material into logcat.
+        return "type=$type, dataLength=${data.size}"
     }
 
     companion object {
