@@ -166,6 +166,7 @@ public final class DexServer extends IDexService.Stub {
                 displayId = dex.start();
                 if (displayId < 0) return -1;
                 log.i("DeX display " + displayId);
+                bringAppForwardAfterDisplayStarts(displayId);
             }
             shell("wm size " + width + "x" + height + " -d " + displayId);
             shell("wm density " + density + " -d " + displayId);
@@ -177,24 +178,38 @@ public final class DexServer extends IDexService.Stub {
         }
     }
 
+    /** Samsung may focus its launcher after creating the display. Return to the host activity
+     * once that transition has settled so the mirror is visible on the tablet. */
+    private void bringAppForwardAfterDisplayStarts(int id) {
+        new Thread(() -> {
+            try { Thread.sleep(1500); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
+            synchronized (this) {
+                if (stopping || exiting || displayId != id) return;
+                shell("am start --display 0 --activity-reorder-to-front -n " + PACKAGE + "/.MainActivity");
+                log.i("Requested DeX Here foreground after display startup");
+            }
+        }, "DexHere-foreground").start();
+    }
+
     /** Samsung ended the session (it happens now and then): bring DeX back on the same surface. */
     private void restart() {
         int recent;
         synchronized (this) {
-        if (stopping || exiting) return;
-        detachSurface();
-        displayId = -1;
-        long now = System.currentTimeMillis();
-        recent = 0;
-        for (long t : restarts) if (now - t < 60_000) recent++;
-        if (recent >= 3) {
-            log.e("DeX session keeps ending; not restarting again");
-            return;
-        }
-        long[] next = new long[restarts.length + 1];
-        System.arraycopy(restarts, 0, next, 0, restarts.length);
-        next[restarts.length] = now;
-        restarts = next;
+            if (stopping || exiting) return;
+            detachSurface();
+            displayId = -1;
+            long now = System.currentTimeMillis();
+            recent = 0;
+            for (long t : restarts) if (now - t < 60_000) recent++;
+            if (recent >= 3) {
+                log.e("DeX session keeps ending; not restarting again");
+                return;
+            }
+            long[] next = new long[restarts.length + 1];
+            System.arraycopy(restarts, 0, next, 0, restarts.length);
+            next[restarts.length] = now;
+            restarts = next;
         }
         // Samsung can close the RTSP session while its display thread still owns port 7236.
         // Retrying immediately used to race that listener and crash system_server on One UI 9.
@@ -203,12 +218,12 @@ public final class DexServer extends IDexService.Stub {
         try { Thread.sleep(Math.min(15_000L << recent, 60_000L)); }
         catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
         synchronized (this) {
-        if (stopping || exiting || lastSurface == null || !lastSurface.isValid()) {
-            log.w("Session ended; will restart when the app shows DeX again");
-            return;
-        }
-        log.w("Session ended by Samsung; restarting");
-        start(lastSurface, lastWidth, lastHeight, lastDensity);
+            if (stopping || exiting || lastSurface == null || !lastSurface.isValid()) {
+                log.w("Session ended; will restart when the app shows DeX again");
+                return;
+            }
+            log.w("Session ended by Samsung; restarting");
+            start(lastSurface, lastWidth, lastHeight, lastDensity);
         }
     }
 
