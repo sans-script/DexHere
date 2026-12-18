@@ -269,7 +269,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         screen.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
         homeContent = scroll;
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-        settingsContent = buildSettingsContent(muted, ink, cardColor);
+        settingsContent = buildSettingsContent(muted, ink, cardColor, accent);
         settingsContent.setVisibility(View.GONE);
         screen.addView(settingsContent, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -350,7 +350,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         return screen;
     }
 
-    private View buildSettingsContent(int muted, int ink, int cardColor) {
+    private View buildSettingsContent(int muted, int ink, int cardColor, int accent) {
         ScrollView scroll = new ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -871,4 +871,5 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         return super.dispatchKeyEvent(e);
     }
 }
+
 
