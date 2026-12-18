@@ -276,7 +276,7 @@ public final class DexServer extends IDexService.Stub {
      * app_process has no ActivityThread; some framework code (DisplayManagerGlobal on One UI) reads
      * its configuration. Same workaround as scrcpy / ScrcpyDex.
      */
-    @SuppressLint("BlockedPrivateApi")
+    @SuppressLint({"BlockedPrivateApi", "SoonBlockedPrivateApi"})
     private static void fakeActivityThread() {
         try {
             Class<?> atClass = Class.forName("android.app.ActivityThread");
