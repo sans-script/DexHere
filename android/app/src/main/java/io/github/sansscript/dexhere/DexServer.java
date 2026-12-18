@@ -1,5 +1,6 @@
 package io.github.sansscript.dexhere;
 
+import android.annotation.SuppressLint;
 import android.content.AttributionSource;
 import android.content.pm.ApplicationInfo;
 import android.hardware.display.VirtualDisplay;
@@ -21,7 +22,7 @@ import java.lang.reflect.Method;
 /**
  * The privileged half of DeX Here. Runs as the shell user, started with
  *   CLASSPATH=<apk> app_process / io.github.sansscript.dexhere.DexServer
- * (by the app over its own wireless adb connection, or by hand from a PC).
+ * by DeX Here over the tablet's own Wireless debugging connection.
  *
  * The shell user may start a Wi-Fi display session, mirror any display and inject input into any
  * display, which a normal app may not. The server hands its binder to the app through
@@ -275,6 +276,7 @@ public final class DexServer extends IDexService.Stub {
      * app_process has no ActivityThread; some framework code (DisplayManagerGlobal on One UI) reads
      * its configuration. Same workaround as scrcpy / ScrcpyDex.
      */
+    @SuppressLint("BlockedPrivateApi")
     private static void fakeActivityThread() {
         try {
             Class<?> atClass = Class.forName("android.app.ActivityThread");
