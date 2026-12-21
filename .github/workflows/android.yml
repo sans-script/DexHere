@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 
-# Builds the DeX Here APK and publishes it on the rolling "android-dev" prerelease, so the tablet
+# Builds the DeX Here APK and publishes it on the rolling "dev" prerelease, so the tablet
 # (or the PC next to it) can always download the latest build from a fixed URL.
 jobs:
   build:
@@ -116,11 +116,11 @@ jobs:
             dexhere-production.apk
             dexhere-production.apk.sha256
 
-      - name: Publish android-dev prerelease
+      - name: Publish dev prerelease
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-dev
+          tag_name: dev
           name: DeX Here (development build)
           prerelease: true
           make_latest: false

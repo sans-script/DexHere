@@ -3,7 +3,7 @@
 # DeX Here
 
 [![build](https://github.com/sans-script/DexHere/actions/workflows/android.yml/badge.svg)](https://github.com/sans-script/DexHere/actions/workflows/android.yml)
-[![Download APK](https://img.shields.io/badge/download-APK-4CD964)](https://github.com/sans-script/DexHere/releases/download/android-dev/dexhere.apk)
+[![Download APK](https://img.shields.io/badge/download-APK-4CD964)](https://github.com/sans-script/DexHere/releases/download/dev/dexhere.apk)
 [![Sponsor on GitHub](https://img.shields.io/badge/sponsor-GitHub-ea4aaa)](https://github.com/sponsors/sans-script)
 [![Donate via PayPal](https://img.shields.io/badge/donate-PayPal-00457C)](https://www.paypal.com/donate/?business=santos.alexandre.me%40gmail.com)
 
@@ -32,7 +32,7 @@ The app pairs with the tablet's own Wireless debugging service, then starts the 
 
 ## Install
 
-Download the latest build — **[dexhere.apk](https://github.com/sans-script/DexHere/releases/download/android-dev/dexhere.apk)** ([sha256](https://github.com/sans-script/DexHere/releases/download/android-dev/dexhere.apk.sha256)) — and sideload it on the tablet. That link always points at the newest build from `main`; past builds are listed on the [releases page](https://github.com/sans-script/DexHere/releases). Development APKs are signed with the repository's public test key so they can be updated between CI runs. Do not treat that key as a production signing identity.
+Download the latest build — **[dexhere.apk](https://github.com/sans-script/DexHere/releases/download/dev/dexhere.apk)** ([sha256](https://github.com/sans-script/DexHere/releases/download/dev/dexhere.apk.sha256)) — and sideload it on the tablet. That link always points at the newest build from `main`; past builds are listed on the [releases page](https://github.com/sans-script/DexHere/releases). Development APKs are signed with the repository's public test key so they can be updated between CI runs. Do not treat that key as a production signing identity.
 
 ## Build
 
