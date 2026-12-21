@@ -21,6 +21,6 @@ Turn off the DeX Here accessibility service in Android Settings and remove DeX H
 
 Developer: Alexandre Santos (`@sans-script`)
 
-- Source: <https://github.com/sans-script/dex-script>
+- Source: <https://github.com/sans-script/DexHere>
 - Profile: <https://github.com/sans-script>
 - Sponsorship: <https://github.com/sponsors/sans-script>

@@ -1,8 +1,25 @@
+<p align="center"><img src="assets/screenshot-home.png" width="640" alt="DeX Here home screen, ready to pair"></p>
+
 # DeX Here
 
-DeX Here is an independent community Android app that restores a Classic DeX desktop on compatible Galaxy tablets. It runs on the tablet itself; a computer is not part of normal setup or operation.
+[![build](https://github.com/sans-script/DexHere/actions/workflows/android.yml/badge.svg)](https://github.com/sans-script/DexHere/actions/workflows/android.yml)
+[![Sponsor on GitHub](https://img.shields.io/badge/sponsor-GitHub-ea4aaa)](https://github.com/sponsors/sans-script)
+[![Donate via PayPal](https://img.shields.io/badge/donate-PayPal-00457C)](https://www.paypal.com/donate/?business=santos.alexandre.me%40gmail.com)
+
+DeX Here is an independent community Android app that restores a **Classic DeX desktop** on
+compatible Galaxy tablets. It runs on the tablet itself; a computer is not part of normal setup
+or operation.
 
 **DeX Here is not an official Samsung app and is not affiliated with or endorsed by Samsung Electronics.** Samsung DeX is a Samsung trademark.
+
+## One-tap pairing
+
+Turn on Developer options and Wireless debugging once, enable the optional accessibility
+service, and DeX Here takes it from there: it reads the temporary pairing code and address off
+Android's own Wireless debugging dialog, pairs itself, and starts the DeX desktop. No computer,
+no typing a code in by hand.
+
+<p align="center"><img src="assets/screenshot-settings.png" width="640" alt="DeX Here settings screen: one tap pairing and wireless debugging"></p>
 
 ## Requirements
 
