@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/screenshot-home.png" width="640" alt="DeX Here home screen, ready to pair"></p>
+<p align="center"><img src="assets/screenshot-home.png" width="100%" alt="DeX Here home screen, ready to pair"></p>
 
 # DeX Here
 
@@ -20,7 +20,7 @@ service, and DeX Here takes it from there: it reads the temporary pairing code a
 Android's own Wireless debugging dialog, pairs itself, and starts the DeX desktop. No computer,
 no typing a code in by hand.
 
-<p align="center"><img src="assets/screenshot-settings.png" width="640" alt="DeX Here settings screen: one tap pairing and wireless debugging"></p>
+<p align="center"><img src="assets/screenshot-settings.png" width="100%" alt="DeX Here settings screen: one tap pairing and wireless debugging"></p>
 
 ## Requirements
 
