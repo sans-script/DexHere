@@ -21,7 +21,15 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
-            android:screenOrientation="unspecified">
+            android:screenOrientation="sensorLandscape">
+            <!-- The onboarding/settings screens would read fine unlocked, but the DeX session
+                 itself is always rendered landscape (Samsung builds the wireless DeX display
+                 landscape regardless of the tablet's current rotation), and MainActivity forwards
+                 pointer events to it with no coordinate transform (see onSurfaceTouch /
+                 onGenericMotionEvent): if the window were sitting in portrait while the tablet is
+                 physically held landscape, the mouse axes come out swapped the moment the pointer
+                 leaves the mirrored DeX surface. This app only targets tablets anyway, so there's
+                 no portrait layout worth unlocking for. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
